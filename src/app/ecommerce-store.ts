@@ -10,11 +10,13 @@ import {
 } from '@ngrx/signals';
 import { produce } from 'immer';
 import { Toaster } from './services/toaster';
+import { CartItem } from './models/cart';
 
 export interface EcommerceState {
   products: Product[];
   category: string;
   wishlistItems: Product[];
+  cartItems: CartItem[];
 }
 
 export const EcommerceStore = signalStore(
@@ -226,8 +228,9 @@ export const EcommerceStore = signalStore(
     ],
     category: 'all',
     wishlistItems: [],
+    cartItems: [],
   } as EcommerceState),
-  withComputed(({ category, products, wishlistItems }) => ({
+  withComputed(({ category, products, wishlistItems, cartItems }) => ({
     filteredProducts: computed(() => {
       if (category().toLowerCase() === 'all') {
         return products();
@@ -236,6 +239,7 @@ export const EcommerceStore = signalStore(
       return products().filter((p) => p.category.toLowerCase() == category().toLowerCase());
     }),
     wishlistCount: computed(() => wishlistItems().length),
+    cartCount: computed(() => cartItems().reduce((acc, item) => acc + item.quantity, 0)),
   })),
   withMethods((store, toaster = inject(Toaster)) => ({
     setCategory: signalMethod<string>((category: string) => {
@@ -260,6 +264,70 @@ export const EcommerceStore = signalStore(
     },
     clearWishlist: () => {
       patchState(store, { wishlistItems: [] });
+    },
+
+    addToCart: (product: Product, quantity: number = 1) => {
+      const existingItemIndex = store.cartItems().findIndex((item) => item.product.id === product.id);
+
+      const updatedCartItems = produce(store.cartItems(), (draft) => {
+        if (existingItemIndex !== -1) {
+          draft[existingItemIndex].quantity += quantity;
+        } else {
+          draft.push({ product, quantity });
+        }
+      });
+
+      patchState(store, { cartItems: updatedCartItems });
+      toaster.success(existingItemIndex !== -1 ? 'Quantity updated' : 'Product added to cart!');
+    },
+
+    setItemQuantity(params: { productId: string, quantity: number }) {
+      const { productId, quantity } = params;
+      const existingItemIndex = store.cartItems().findIndex((item) => item.product.id === productId);
+
+      if (existingItemIndex !== -1) {
+        const updatedCartItems = produce(store.cartItems(), (draft) => {
+          draft[existingItemIndex].quantity = quantity;
+        });
+
+        patchState(store, { cartItems: updatedCartItems });
+        toaster.success('Quantity updated');
+      }
+    },
+
+    addAllWishlistToCart: () => {
+      const updatedCartItems = produce(store.cartItems(), (draft) => {
+        store.wishlistItems().forEach((product) => {
+          draft.push({ product, quantity: 1 });
+        });
+      });
+
+      patchState(store, { cartItems: updatedCartItems });
+      toaster.success('All wishlist items added to cart!');
+    },
+
+    moveToWishlist: (product: Product) => {
+      const updatedCartItems = produce(store.cartItems(), (draft) => {
+        const itemIndex = draft.findIndex((item) => item.product.id === product.id);
+        if (itemIndex !== -1) {
+          draft.splice(itemIndex, 1);
+        }
+      });
+
+      patchState(store, { cartItems: updatedCartItems });
+      toaster.success('Product moved to wishlist!');
+    },
+
+    removeFromCart: (product: Product) => {
+      const updatedCartItems = produce(store.cartItems(), (draft) => {
+        const itemIndex = draft.findIndex((item) => item.product.id === product.id);
+        if (itemIndex !== -1) {
+          draft.splice(itemIndex, 1);
+        }
+      });
+
+      patchState(store, { cartItems: updatedCartItems });
+      toaster.success('Product removed from cart!');
     },
   })),
 );

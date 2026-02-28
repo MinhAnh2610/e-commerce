@@ -1,0 +1,17 @@
+<div appViewPanel>
+  <h2 class="text-2xl font-bold mb-4">Order Summary</h2>
+  <div class="space-y-3 text-lg pt-4">
+    <div class="flex justify-between border-t border-gray-200 pt-4">
+      <span>Subtotal:</span>
+      <span>${{ subtotal() }}</span>
+    </div>
+    <div class="flex justify-between">
+      <span>Tax (5%):</span>
+      <span>${{ tax() }}</span>
+    </div>
+    <div class="flex justify-between font-bold border-t border-gray-200 pt-4">
+      <span>Total:</span>
+      <span>${{ total() }}</span>
+    </div>
+  </div>
+</div>
