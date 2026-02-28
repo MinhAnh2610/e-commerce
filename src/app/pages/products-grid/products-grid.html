@@ -1,0 +1,37 @@
+<mat-sidenav-container class="h-[calc(100%)]">
+  <mat-sidenav mode="side" opened="true">
+    <div class="p-6">
+      <h2 class="text-lg text-gray-900">Category</h2>
+      <mat-nav-list>
+        @for (categoryItem of categories(); track categoryItem) {
+          <mat-list-item
+            [activated]="categoryItem === category()"
+            class="my-2"
+            [routerLink]="['/products', categoryItem]"
+          >
+            <span
+              matListItemTitle
+              class="font-medium"
+              [class]="categoryItem === category() ? '!text-white' : null"
+              >{{ categoryItem | titlecase }}</span
+            >
+          </mat-list-item>
+        }
+      </mat-nav-list>
+    </div>
+  </mat-sidenav>
+  <mat-sidenav-content class="bg-gray-100 p-6 h-full">
+    <h1 class="text-2xl font-bold text-gray-900 mb-1">{{ category() | titlecase }}</h1>
+    <p class="text-base text-gray-600 mb-6">{{ store.filteredProducts().length }} products found</p>
+    <div class="responsive-grid">
+      @for (product of store.filteredProducts(); track product.id) {
+        <app-product-card [product]="product">
+          <app-toggle-wishlist-button
+            class="!absolute z-10 top-3 right-3"
+            [product]="product"
+          ></app-toggle-wishlist-button>
+        </app-product-card>
+      }
+    </div>
+  </mat-sidenav-content>
+</mat-sidenav-container>
